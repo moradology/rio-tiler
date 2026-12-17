@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* fix(utils): snap narrow-float (`float32`/`float16`) `in_range` bounds in `linear_rescale` so exact endpoint pixels map to `out_range` bounds instead of truncating off by 1 when cast to integer dtypes
 * fix (xarray): ensure nodata values are written as floats
 * feat(zarr): support multiscale `layout` items whose `asset` references an array, nested in a level group (e.g. `0/data`) or COG-style directly within the multiscale group (e.g. `0`). COG-style levels are exposed as one variable named after the multiscale group (or after the first layout asset for a root multiscale group)
 * fix(zarr): align `GroupReader`/`AsyncGroupReader` with the GeoZarr `spatial`/`proj`/`multiscales` conventions (v0.1):

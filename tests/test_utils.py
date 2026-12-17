@@ -70,6 +70,43 @@ def test_linear_rescale_valid():
     )
 
 
+@pytest.mark.parametrize(
+    "dtype,in_range",
+    [
+        (np.float32, (0.0, 0.7)),
+        (np.float32, (0.3, 0.7)),
+        (np.float16, (0.0, 0.7)),
+        (np.float16, (0.3, 0.7)),
+    ],
+)
+def test_linear_rescale_narrow_float_endpoints(dtype, in_range):
+    """Narrow float pixels equal to in_range endpoints should map exactly to out_range."""
+    data = np.array([in_range[0], in_range[1]], dtype=dtype)
+    rescaled = utils.linear_rescale(data, in_range=in_range, out_range=(0, 255))
+    np.testing.assert_array_equal(rescaled, np.array([0.0, 255.0], dtype=np.float64))
+    np.testing.assert_array_equal(
+        rescaled.astype("uint8"), np.array([0, 255], dtype=np.uint8)
+    )
+
+
+def test_linear_rescale_narrow_float_edge_cases():
+    """Fallback to float64 bounds when bounds overflow or collapse in narrow float."""
+    # Huge float64 bounds must not overflow or warn when checking narrow-float range
+    data = np.array([0.0, 1.0], dtype=np.float32)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        res = utils.linear_rescale(data, in_range=(0.0, 1e300), out_range=(0, 255))
+    assert np.all(np.isfinite(res))
+
+    # Sub-ULP float64 range that collapses in float32 falls back to float64 bounds
+    res_tiny = utils.linear_rescale(
+        np.array([1.0], dtype=np.float32),
+        in_range=(1.0, 1.0 + 1e-10),
+        out_range=(0, 255),
+    )
+    assert res_tiny[0] == 0.0
+
+
 def test_mapzen_elevation_rgb():
     """Should work as expected."""
     arr = np.random.randint(0, 3000, size=(512, 512))

@@ -529,6 +529,14 @@ def linear_rescale(
     """
     imin, imax = in_range
     omin, omax = out_range
+    # Snap narrow-float bounds to the input dtype so exact endpoints map to omin/omax.
+    if image.dtype.kind == "f" and image.dtype.itemsize < 8:
+        fmax = float(numpy.finfo(image.dtype).max)
+        if abs(imin) <= fmax and abs(imax) <= fmax:
+            imin_f = float(image.dtype.type(imin))
+            imax_f = float(image.dtype.type(imax))
+            if imin_f != imax_f:
+                imin, imax = imin_f, imax_f
     im = numpy.clip(image, imin, imax, dtype=numpy.float64) - imin
     im = im / numpy.float64(imax - imin)
     return im * (omax - omin) + omin
